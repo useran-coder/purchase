@@ -1244,13 +1244,15 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v198 · 품번별 매입 등 표 속도 개선';
+const VERNO='v199 · 품번별 매입 사업부 탭 속도';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
 /* ---------- utils ---------- */
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function won(n){ n=Math.round(+n||0); return n.toLocaleString('ko-KR'); }
+/* v199 : 숫자 쉼표 변환기를 한 번만 만들어 재사용(toLocaleString 은 부를 때마다 새로 만들어 느림) */
+const _wonFmtV199=(()=>{try{return new Intl.NumberFormat('ko-KR');}catch(e){return null;}})();
+function won(n){ n=Math.round(+n||0); return _wonFmtV199?_wonFmtV199.format(n):n.toLocaleString('ko-KR'); }
 function wonM(n){ n=+n||0; if(Math.abs(n)>=1e8) return (n/1e8).toFixed(2)+'억'; if(Math.abs(n)>=1e4) return (n/1e4).toFixed(0)+'만'; return won(n); }
 function pct(n,d){ return d?(n/d*100):0; }
 function fmtPct(n,dp=1){ return (n>=0?'':'')+(+n||0).toFixed(dp)+'%'; }
@@ -2366,7 +2368,9 @@ function monthlyMatrix(view,opts={}){
 }
 function monthlyPurchaseButtonHtml(view,opts={}){
   if(opts.hideMonthly)return '';
-  const matrix=monthlyMatrix(view,opts); if(!matrix.rows.length)return '';
+  /* v199 : 버튼 표시 여부만 보면 되므로 월 자료가 있는 줄 하나만 찾으면 멈춤(전엔 모든 줄 월별 표를 만듦) */
+  const hasMonthV199=(view||[]).some(o=>{try{return monthlyRowSources(o,opts).some(r=>{const ym=r&&((r._monthlyYm)||r.ym||(r.d?String(r.d).slice(0,7):''));return /^\d{4}-\d{2}$/.test(ym||'');});}catch(e){return true;}});
+  if(!hasMonthV199)return '';
   const open=!!(state.monthlyOpen&&state.monthlyOpen[monthlyKey(opts)]);
   return `<button class="monthly-toggle ${open?'on':''}" type="button" data-monthly-toggle="${esc(monthlyKey(opts))}">📅 ${open?'월별 매입 접기':'월별 매입 보기'}</button>`;
 }
@@ -2481,10 +2485,15 @@ function render(title, meta, data, cols, defSortKey, note, opts={}){
   const totals=opts.totals? '<tr class="total-row">'+displayCols.map(c=>{
     if(c.total) return `<td class="${c.l?'l':''} ${c.cls||''}">${c.total(view)}</td>`;
     return `<td class="${c.l?'l':''} ${c.cls||''}"></td>`; }).join('')+'</tr>' : '';
-  const body=view.map((o,i)=>{
+  const rowHtmlV199=(o,i)=>{
     const rc=opts.rowClass?opts.rowClass(o):'';
     return `<tr class="${rc}" data-i="${i}">`+displayCols.map(c=>`<td class="${c.l?'l':''} ${c.cls||''}">${c.cell(o,i,view)}</td>`).join('')+'</tr>';
-  }).join('') || `<tr><td class="l" colspan="${displayCols.length}" style="padding:24px;text-align:center;color:#94a3b8">표시할 데이터가 없습니다.</td></tr>`;
+  };
+  /* v199 : 품번별 매입처럼 입력칸·선택칸이 많은 긴 표는 앞 120줄을 먼저 보여 주고 나머지는 바로 뒤이어 붙임 */
+  const progressiveV199=opts.tableClass==='item-purchase-table'&&!monthOpen&&view.length>200;
+  const firstN=progressiveV199?120:view.length;
+  const renderTokenV199=(window.__renderTokenV199=(window.__renderTokenV199||0)+1);
+  const body=view.slice(0,firstN).map((o,i)=>rowHtmlV199(o,i)).join('') || `<tr><td class="l" colspan="${displayCols.length}" style="padding:24px;text-align:center;color:#94a3b8">표시할 데이터가 없습니다.</td></tr>`;
 
   $('#content').innerHTML=`
     <div class="rhead">
@@ -2514,6 +2523,21 @@ function render(title, meta, data, cols, defSortKey, note, opts={}){
   try{ window.__lastView=view; window.__lastViewTitle=String(title||''); }catch(_e){}
   if(opts.afterRender) opts.afterRender(view);
   bindTableRowSelection();
+  if(progressiveV199){
+    let pos=firstN;
+    const step=()=>{
+      if(window.__renderTokenV199!==renderTokenV199)return; // 그 사이 다른 화면을 그렸으면 중단
+      const tb=$('#tbl tbody'); if(!tb)return;
+      const end=Math.min(view.length,pos+300);
+      const html=view.slice(pos,end).map((o,k)=>rowHtmlV199(o,pos+k)).join('');
+      const tr=tb.querySelector('tr.total-row');
+      if(tr)tr.insertAdjacentHTML('beforebegin',html); else tb.insertAdjacentHTML('beforeend',html);
+      pos=end;
+      if(pos<view.length){ setTimeout(step,30); return; }
+      try{ if(opts.afterRender) opts.afterRender(view); bindTableRowSelection(); }catch(e){ console.warn('v199 afterRender',e); }
+    };
+    setTimeout(step,30);
+  }
 }
 
 /* ---------- 수정이력 모달 ---------- */
@@ -3686,11 +3710,15 @@ function natureCategoryCounts(rows,get){
   return new Map([...m.entries()].map(([k,s])=>[k,s.size]));
 }
 function natureCategoryToolbar(allRows,key,f,singleNature=false){
+  /* v199 : 줄마다 품목키를 한 번만 만들고, 같은 개수 셈을 반복하지 않음 */
+  const _pkV199=new Map();const productKey=r=>{let k=_pkV199.get(r);if(k===undefined){k=window.productKey(r);_pkV199.set(r,k);}return k;};
+  const natureCategoryCounts=(rows,get)=>{const m=new Map();rows.forEach(r=>{const v=get(r);let st=m.get(v);if(!st)m.set(v,st=new Set());st.add(productKey(r));});return new Map([...m].map(([k,st])=>[k,st.size]));};
+  const keyCount=rows=>{const st=new Set();rows.forEach(r=>st.add(productKey(r)));return st.size;};
   const natCounts=natureCategoryCounts(allRows,r=>r.nat);
   const natRows=f.nat==='전체'?allRows:(f.nat==='자동'?allRows.filter(r=>categoryIsAutomatic(r,'big')):allRows.filter(r=>r.nat===f.nat));
   // 실제 품목 수가 0인 매입구분은 필터에 표시하지 않습니다.
   const natValues=(singleNature?[f.nat]:[...new Set([...natureOptionKeys(),...natCounts.keys()])]).filter(v=>(natCounts.get(v)||0)>0);
-  const natAutoCount=new Set(allRows.filter(r=>categoryIsAutomatic(r,'big')).map(productKey)).size;
+  const natAutoCount=keyCount(allRows.filter(r=>categoryIsAutomatic(r,'big')));
   if(!singleNature&&natAutoCount>0){natValues.unshift('자동');natCounts.set('자동',natAutoCount);}
   const midCounts=natureCategoryCounts(natRows,r=>natureCategoryLabel(r,'mid'));
   const midValues=[...midCounts.keys()].filter(v=>midCounts.get(v)>0);
@@ -3702,9 +3730,9 @@ function natureCategoryToolbar(allRows,key,f,singleNature=false){
   const smallAutoCount=new Set(midRows.filter(r=>categoryIsAutomatic(r,'small')).map(productKey)).size;
   if(smallAutoCount>0){smallValues.unshift('자동');smallCounts.set('자동',smallAutoCount);}
   const row=(level,label,values,selected,counts,total,showAll=true)=>`<div class="mat-filter-group"><span class="mat-filter-label">${label}</span><div class="mat-filter-list">${showAll?`<button type="button" class="mat-filter-btn natureCategoryFilter ${selected==='전체'?'on':''}" data-level="${level}" data-v="전체">전체 <span class="mat-filter-count">(${total})</span></button>`:''}${values.map(v=>`<button type="button" class="mat-filter-btn natureCategoryFilter ${selected===v?'on':''}" data-level="${level}" data-v="${esc(v)}">${esc(v)} <span class="mat-filter-count">(${counts.get(v)||0})</span></button>`).join('')}</div></div>`;
-  const natTotal=[...new Set(natRows.map(productKey))].length;
-  const midTotal=[...new Set(natRows.map(productKey))].length;
-  const smallTotal=[...new Set(midRows.map(productKey))].length;
+  const natTotal=keyCount(natRows);
+  const midTotal=natTotal;
+  const smallTotal=keyCount(midRows);
   return `<div class="mat-filter-toolbar nature-category-toolbar" data-filter-key="${esc(key)}">${row('nat','매입구분',natValues,f.nat,natCounts,natTotal,!singleNature)}${f.nat!=='전체'?row('mid','중분류',midValues,f.mid,midCounts,midTotal):''}${f.nat!=='전체'&&f.mid!=='전체'?row('small','소분류',smallValues,f.small,smallCounts,smallTotal):''}</div>`;
 }
 function bindNatureCategoryFilters(key,handler){
@@ -4200,10 +4228,18 @@ function rankItem(){
   const itemDivisionFilter=state.itemDivisionFilter;
   // 공용제품(및 월별 배분이 설정된 품목)은 방화문부자재·PD사업부 어느 탭을 선택해도 함께 표시되고,
   // 금액·중량은 배분비율(수동 지정분) 또는 실제 매입실적 비율(자동)만큼만 집계됩니다.
-  const bothSideKey=r=>{const k=productKey(r);return isCommonProduct(k)||hasAnySplit(k);};
-  const rows=(itemDivisionFilter==='전체'?divisionBaseRows:divisionBaseRows.filter(r=>r.div===itemDivisionFilter||bothSideKey(r)));
-  const divisionCounts=new Map(); divisionValues.slice(1).forEach(v=>divisionCounts.set(v,new Set(divisionBaseRows.filter(r=>r.div===v||(['방화문부자재','PD사업부'].includes(v)&&bothSideKey(r))).map(productKey)).size));
-  const divisionTotal=new Set(divisionBaseRows.map(productKey)).size;
+  /* v199 : 품목키·공용 여부를 줄마다 한 번만 계산하고 사업부별 개수도 한 번에 셈 (전엔 6.5만 줄을 5번 반복) */
+  const bothMemoV199=new Map();
+  const bothSideOfKey=k=>{let v=bothMemoV199.get(k);if(v===undefined){v=isCommonProduct(k)||hasAnySplit(k);bothMemoV199.set(k,v);}return v;};
+  const bothSideKey=r=>bothSideOfKey(productKey(r));
+  const divSetsV199=new Map(divisionValues.slice(1).map(v=>[v,new Set()])),allKeysV199=new Set(),rowsV199=[];
+  divisionBaseRows.forEach(r=>{const k=productKey(r),both=bothSideOfKey(k);allKeysV199.add(k);
+    const ds=divSetsV199.get(r.div);if(ds)ds.add(k);
+    if(both){divSetsV199.get('방화문부자재').add(k);divSetsV199.get('PD사업부').add(k);}
+    if(itemDivisionFilter!=='전체'&&(r.div===itemDivisionFilter||both))rowsV199.push(r);});
+  const rows=itemDivisionFilter==='전체'?divisionBaseRows:rowsV199;
+  const divisionCounts=new Map([...divSetsV199].map(([v,st])=>[v,st.size]));
+  const divisionTotal=allKeysV199.size;
   const divisionFilterHtml=`<div class="item-division-filter"><b style="font-size:12px">🏢 사업부 구분</b><div class="seg" id="itemDivisionFilterSeg">${divisionValues.map(v=>`<button type="button" data-v="${esc(v)}" class="${divisionFieldClass(v)} ${itemDivisionFilter===v?'on':''}">${esc(v)} (${v==='전체'?divisionTotal:(divisionCounts.get(v)||0)})</button>`).join('')}</div></div>`;
   const categoryFilterKey='nature:품번별 매입:active';
   const savedCategoryFilter=state.natureCategoryFilters&&state.natureCategoryFilters[categoryFilterKey];
