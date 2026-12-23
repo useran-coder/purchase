@@ -1244,7 +1244,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v202 · 중분류·소분류 역삼각형 화살표 숨김';
+const VERNO='v203 · 원자재 중분류에 품명 자동 표시';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
@@ -3685,7 +3685,10 @@ function itemListDetail(title, meta, rows, backLabel, backAct, extraNote, viewOp
      }});
 }
 
+/* v203 : 원자재는 중분류가 비어 있으면 품명(EGI-C·PO-C 등)을 중분류로 보여 줌 (소분류 두께 자동 표시와 같은 방식) */
+function rawMidNameV203(r){ if(!r)return ''; if(!(r.nat==='원자재'||r.natCls==='raw'))return ''; return String(r.name||'').trim(); }
 function natureCategoryLabel(r,level){
+  if(level==='mid'&&!categoryDisplayLabel('mid',r.mid||categoryEmptyName('mid'))){const nm=rawMidNameV203(r);if(nm)return nm;}
   return categoryFilterLabel(categoryDisplayLabel(level,r[level]||categoryEmptyName(level)));
 }
 function categoryIsAutomatic(r,level){
@@ -4261,7 +4264,7 @@ function rankItem(){
        division:r0.div||'', mixed:!hasDivOverride&&dsum.mixed, mixedInfo:dsum.breakdown, canSplit:isCommonProduct(productKey(r0))||(o.rows[0].nat==='원자재'&&dsum.mixed), project:r0.project||'',
        common:isCommonProduct(productKey(r0)),
        fireShare:(()=>{const t=fullProductRows.reduce((a,r)=>a+amtOf(r),0);return t>0?pct(fullProductRows.reduce((a,r)=>a+divisionSplitAmt(r,'방화문부자재'),0),t):0;})(),
-       mid:categoryDisplayLabel('mid',r0.mid), small:categoryDisplayLabel('small',r0.small)||materialThicknessValue({nat:o.rows[0].nat,natCls:o.rows[0].natCls,spec}), catKey:productKey(r0)}; });
+       mid:categoryDisplayLabel('mid',r0.mid)||rawMidNameV203(o.rows[0]), small:categoryDisplayLabel('small',r0.small)||materialThicknessValue({nat:o.rows[0].nat,natCls:o.rows[0].natCls,spec}), catKey:productKey(r0)}; });
   // 원자재 공용품목에 월별 사업부 분배가 설정된 경우, 특정 사업부 탭에서는 전체 금액이 아니라
   // 분배 비율만큼만 이 품목의 매입액·중량으로 집계되도록 보정합니다.
   if(itemDivisionFilter!=='전체'){
