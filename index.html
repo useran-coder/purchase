@@ -1244,7 +1244,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v201 · 중분류·소분류 목록 글자 크기 매입구분과 같게';
+const VERNO='v202 · 중분류·소분류 역삼각형 화살표 숨김';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
@@ -13941,6 +13941,8 @@ P.init=function(opt){
 /* v200 : 중분류·소분류 같은 목록 입력칸 — 브라우저 검정 추천창 대신 연도 선택처럼 흰 목록 */
 #content input[list],#content input[data-dd-list]{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center!important;padding-right:28px!important;cursor:pointer}
 #content input[list]:focus,#content input[data-dd-list]:focus{cursor:text}
+/* v202 : 브라우저가 목록칸에 덧붙이는 ▼(역삼각형) 숨김 — 흰 ⌄ 하나만 */
+#content input::-webkit-calendar-picker-indicator,#content input[list]::-webkit-list-button{display:none!important;opacity:0!important;width:0!important;pointer-events:none}
 #ddPanelV200{position:fixed;z-index:9500;background:#fff;border:1px solid #94a3b8;border-radius:6px;box-shadow:0 8px 22px rgba(15,23,42,.16);padding:3px 0;max-height:280px;overflow:auto;min-width:120px;display:none;font-size:14px}
 #ddPanelV200.on{display:block}
 #ddPanelV200 .ddo{padding:5px 12px;white-space:nowrap;color:#0f172a;cursor:pointer;line-height:1.3}
