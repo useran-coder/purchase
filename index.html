@@ -1244,7 +1244,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v200 · 중분류·소분류 흰 선택 목록';
+const VERNO='v201 · 중분류·소분류 목록 글자 크기 매입구분과 같게';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
@@ -13943,7 +13943,7 @@ P.init=function(opt){
 #content input[list]:focus,#content input[data-dd-list]:focus{cursor:text}
 #ddPanelV200{position:fixed;z-index:9500;background:#fff;border:1px solid #94a3b8;border-radius:6px;box-shadow:0 8px 22px rgba(15,23,42,.16);padding:3px 0;max-height:280px;overflow:auto;min-width:120px;display:none;font-size:14px}
 #ddPanelV200.on{display:block}
-#ddPanelV200 .ddo{padding:7px 14px;white-space:nowrap;color:#0f172a;cursor:pointer;line-height:1.3}
+#ddPanelV200 .ddo{padding:5px 12px;white-space:nowrap;color:#0f172a;cursor:pointer;line-height:1.3}
 #ddPanelV200 .ddo:hover{background:#e8f0fe}
 #ddPanelV200 .ddo.cur{background:#1a66d2;color:#fff}
 #ddPanelV200 .ddo.act:not(.cur){background:#dbe7fb}
@@ -13965,7 +13965,7 @@ P.init=function(opt){
     items=(showAll||!q)?all:all.filter(function(v){ return v.toLowerCase().indexOf(q)>=0; });
     if(act>=items.length)act=items.length-1;
     p.innerHTML=items.length?items.map(function(v,i){ return '<div class="ddo'+(v===cur?' cur':'')+(i===act?' act':'')+'" data-v="'+esc(v)+'">'+esc(v)+'</div>'; }).join(''):'<div class="dde">목록에 없음 · Enter 로 새 값 저장</div>';
-    var r=inp.getBoundingClientRect(); p.style.minWidth=Math.max(120,r.width)+'px'; p.classList.add('on');
+    var fsEl=(inp.closest('tr')&&inp.closest('tr').querySelector('select'))||inp; p.style.fontSize=getComputedStyle(fsEl).fontSize; var r=inp.getBoundingClientRect(); p.style.minWidth=Math.max(120,r.width)+'px'; p.classList.add('on');
     var h=p.offsetHeight, below=window.innerHeight-r.bottom;
     p.style.left=Math.max(4,Math.min(r.left,window.innerWidth-p.offsetWidth-4))+'px';
     p.style.top=(below<h+8&&r.top>h+8?(r.top-h-2):(r.bottom+2))+'px';
