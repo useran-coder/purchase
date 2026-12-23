@@ -1244,7 +1244,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v197 · 총 재고자산 추이선 방화문부자재만';
+const VERNO='v198 · 품번별 매입 등 표 속도 개선';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
@@ -1425,7 +1425,15 @@ function effectiveNatureValue(r,value){
   if(normalized===UNCLASSIFIED_NATURE&&autoNatureKey(r)!==UNCLASSIFIED_NATURE)return '';
   return normalized;
 }
+let _natOptCacheV198=null;
 function natureOptionKeys(){
+  /* v198 : 표 한 줄마다 매입현황 전체(수만 줄)를 다시 훑던 것 → 같은 그리기 안에서는 한 번만 계산 */
+  if(_natOptCacheV198&&_natOptCacheV198.cur===CUR)return _natOptCacheV198.v.slice();
+  const v=natureOptionKeysRawV198();
+  _natOptCacheV198={cur:CUR,v};setTimeout(()=>{_natOptCacheV198=null;},0);
+  return v.slice();
+}
+function natureOptionKeysRawV198(){
   const renameMap=(state.categoryRename&&state.categoryRename.big)||{};
   const defaults=['원자재','외주가공','부품/부속','금형','관리비/기타','기타',UNCLASSIFIED_NATURE].filter(v=>!Object.prototype.hasOwnProperty.call(renameMap,v));
   const renamed=Object.values(renameMap);
@@ -2265,6 +2273,8 @@ function searchTerms(value){ return String(value??'').toLowerCase().replace(/(\d
 function isDimensionTerm(term){ return /^\d+(?:\.\d+)?$/.test(term); }
 function matchesSearchText(text, query, specText=''){ const terms=searchTerms(query); if(!terms.length)return true; const target=terms.every(isDimensionTerm)&&String(specText||'').trim()?specText:text; const hay=String(target??'').toLowerCase().replace(/(\d)\s*[x×*]\s*(?=\d)/g,'$1 '); return terms.every(t=>hay.includes(t)); }
 function searchFilter(data, fields){
+  /* v198 : 검색어가 없으면 모든 줄의 검색 글자를 만들지 않음 */
+  if(!searchTerms(state._search).length)return data.slice();
   return data.filter(o=>{ const direct=Object.entries(o).filter(([,v])=>v==null||['string','number','boolean'].includes(typeof v)).map(([,v])=>String(v??'')).join(' '); const src=Array.isArray(o.rows)?o.rows:(Array.isArray(o.srcRows)?o.srcRows:[]); const nested=src.map(r=>Object.values(r).filter(v=>v==null||['string','number','boolean'].includes(typeof v)).join(' ')).join(' '); const specs=[o.spec,...src.map(r=>r.spec)].filter(Boolean).join(' '); const hay=fields.map(f=>String(o[f]==null?'':o[f])).join(' ')+' '+direct+' '+nested; return matchesSearchText(hay,state._search,specs); });
 }
 
@@ -4203,10 +4213,12 @@ function rankItem(){
   const filteredRows=natureCategoryRows(rows,categoryFilter);
   const periodMonthCount=[...new Set(filteredRows.map(r=>r.ym))].length||1;
   const g=groupSum(filteredRows,r=>(r.code||'∅')+'|'+r.name+'|'+r.spec);
+  /* v198 : 품목마다 전체 행을 다시 걸러내던 것(품목수×행수) → 한 번 묶어 둠 */
+  const fullByKeyV198=new Map();divisionBaseRows.forEach(rr=>{const kk=(rr.code||'∅')+'|'+rr.name+'|'+rr.spec;let a=fullByKeyV198.get(kk);if(!a)fullByKeyV198.set(kk,a=[]);a.push(rr);});
   const allArr=[...g.entries()].map(([k,o])=>{ const [code,name,spec]=k.split('|'); const r0=o.rows[0];
      const lastPriced=o.rows.filter(r=>(+r.price||0)>0).reduce((latest,r)=>!latest||String(r.d||'')>=String(latest.d||'')?r:latest,null);
      // 혼재 여부는 현재 사업부 탭과 무관하게 이 품목의 전체 매입 이력(divisionBaseRows) 기준으로 판단합니다.
-     const fullProductRows=divisionBaseRows.filter(rr=>(rr.code||'∅')+'|'+rr.name+'|'+rr.spec===k);
+     const fullProductRows=fullByKeyV198.get(k)||[];
      const dsum=divisionSummaryOf(fullProductRows), hasDivOverride=!!state.divisionOverride[productKey(r0)];
      return {code:code==='∅'?'':code,name,spec,amt:o.amt,qty:o.qty,n:o.n,
        vendors:new Set(o.rows.map(r=>r.vendor)).size, lastPrice:lastPriced?(+lastPriced.price||0):0, unit:o.rows[0].unit, nat:o.rows[0].nat, srcRows:o.rows,
