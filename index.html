@@ -1244,7 +1244,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v199 · 품번별 매입 사업부 탭 속도';
+const VERNO='v200 · 중분류·소분류 흰 선택 목록';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
@@ -13935,6 +13935,60 @@ P.init=function(opt){
   window.puMonthlyPushV190=run; window.puMonthlyPushV193=run;
   setTimeout(run,8000); setTimeout(run,25000); setTimeout(run,60000); setInterval(run,120000);
   setInterval(function(){ var m=window.__puMonthlyV193Msg; if(m&&!document.getElementById('puMonthlyStV193'))show(m.t,m.col); },1500);
+})();
+</script>
+<style id="dd-v200-style">
+/* v200 : 중분류·소분류 같은 목록 입력칸 — 브라우저 검정 추천창 대신 연도 선택처럼 흰 목록 */
+#content input[list],#content input[data-dd-list]{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center!important;padding-right:28px!important;cursor:pointer}
+#content input[list]:focus,#content input[data-dd-list]:focus{cursor:text}
+#ddPanelV200{position:fixed;z-index:9500;background:#fff;border:1px solid #94a3b8;border-radius:6px;box-shadow:0 8px 22px rgba(15,23,42,.16);padding:3px 0;max-height:280px;overflow:auto;min-width:120px;display:none;font-size:14px}
+#ddPanelV200.on{display:block}
+#ddPanelV200 .ddo{padding:7px 14px;white-space:nowrap;color:#0f172a;cursor:pointer;line-height:1.3}
+#ddPanelV200 .ddo:hover{background:#e8f0fe}
+#ddPanelV200 .ddo.cur{background:#1a66d2;color:#fff}
+#ddPanelV200 .ddo.act:not(.cur){background:#dbe7fb}
+#ddPanelV200 .dde{padding:8px 14px;color:#94a3b8}
+</style>
+<script id="dd-v200">
+(function(){
+  if(window.__ddV200)return; window.__ddV200=1;
+  var panel=null, inp=null, items=[], act=-1, showAll=true;
+  function P(){ if(!panel){ panel=document.createElement('div'); panel.id='ddPanelV200'; document.body.appendChild(panel);
+      panel.addEventListener('mousedown',function(e){ e.preventDefault(); });
+      panel.addEventListener('click',function(e){ var o=e.target.closest('.ddo'); if(o)pick(o.dataset.v); }); }
+    return panel; }
+  function listOf(el){ var id=el.getAttribute('data-dd-list'); var dl=id&&document.getElementById(id); if(!dl)return [];
+    var seen={}; return [].slice.call(dl.options).map(function(o){return String(o.value);}).filter(function(v){ if(!v||seen[v])return false; seen[v]=1; return true; }); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function draw(){
+    if(!inp)return; var p=P(), all=listOf(inp), q=String(inp.value||'').trim().toLowerCase(), cur=String(inp.value||'').trim();
+    items=(showAll||!q)?all:all.filter(function(v){ return v.toLowerCase().indexOf(q)>=0; });
+    if(act>=items.length)act=items.length-1;
+    p.innerHTML=items.length?items.map(function(v,i){ return '<div class="ddo'+(v===cur?' cur':'')+(i===act?' act':'')+'" data-v="'+esc(v)+'">'+esc(v)+'</div>'; }).join(''):'<div class="dde">목록에 없음 · Enter 로 새 값 저장</div>';
+    var r=inp.getBoundingClientRect(); p.style.minWidth=Math.max(120,r.width)+'px'; p.classList.add('on');
+    var h=p.offsetHeight, below=window.innerHeight-r.bottom;
+    p.style.left=Math.max(4,Math.min(r.left,window.innerWidth-p.offsetWidth-4))+'px';
+    p.style.top=(below<h+8&&r.top>h+8?(r.top-h-2):(r.bottom+2))+'px';
+    var c=p.querySelector('.act')||p.querySelector('.cur'); if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});
+  }
+  function hide(){ if(panel)panel.classList.remove('on'); inp=null; act=-1; }
+  function pick(v){ var el=inp; if(!el)return; el.value=v; hide(); el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }
+  function convert(el){ if(el.hasAttribute('list')){ el.setAttribute('data-dd-list',el.getAttribute('list')); el.removeAttribute('list'); } }
+  function open(el,all){ convert(el); inp=el; showAll=all; act=-1; draw(); }
+  // 브라우저 검정 추천창이 뜨기 전에 list 를 떼어 냄
+  document.addEventListener('pointerdown',function(e){ var el=e.target&&e.target.closest&&e.target.closest('#content input[list],#content input[data-dd-list]'); if(el)convert(el); },true);
+  document.addEventListener('focusin',function(e){ var el=e.target; if(el&&el.matches&&el.matches('#content input[list],#content input[data-dd-list]'))open(el,true); });
+  document.addEventListener('click',function(e){ var el=e.target; if(el&&el.matches&&el.matches('#content input[data-dd-list]')&&el===document.activeElement&&(!panel||!panel.classList.contains('on')))open(el,true); });
+  document.addEventListener('input',function(e){ if(e.target===inp&&e.isTrusted){ showAll=false; act=-1; draw(); } });
+  document.addEventListener('keydown',function(e){
+    if(!inp||e.target!==inp)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!panel.classList.contains('on'))draw(); act=Math.max(0,Math.min(items.length-1,act+(e.key==='ArrowDown'?1:-1))); draw(); }
+    else if(e.key==='Enter'){ if(act>=0&&items[act]!=null){ e.preventDefault(); pick(items[act]); } else hide(); }
+    else if(e.key==='Escape'){ hide(); }
+  },true);
+  document.addEventListener('focusout',function(e){ if(e.target===inp)setTimeout(function(){ if(inp&&document.activeElement!==inp)hide(); },0); });
+  window.addEventListener('scroll',function(e){ if(inp&&panel&&!(e.target&&panel.contains&&panel.contains(e.target)))hide(); },true);
+  window.addEventListener('resize',hide);
 })();
 </script>
 </body>
