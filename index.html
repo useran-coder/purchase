@@ -1244,7 +1244,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v204 · 품목분류 화면도 원자재 중분류 품명 표시';
+const VERNO='v205 · 품목지정 창 빠르게·끌기·중분류 목록';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
@@ -4012,7 +4012,9 @@ function openCategoryManager(){
   $('#categorySave').onclick=saveCategoryBackup;
   $('#categoryLoad').onclick=()=>$('#categoryFileInput').click();
   $('#categoryFileInput').onchange=e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>loadCategoryBackup(reader.result);reader.onerror=()=>alert('불러오기 실패: 파일을 읽을 수 없습니다.');reader.readAsText(file);e.target.value='';};
-  const makeProducts=()=>[...groupSum(CUR,r=>productKey(r)).entries()].map(([key,o])=>{const r=o.rows[0],divs=new Set(o.rows.map(r=>r.div)),dsum=divisionSummaryOf(o.rows),hasOverride=!!state.divisionOverride[key];return {key,code:r.code,name:r.name,spec:r.spec,division:state.divisionOverride[key]||dsum.division,mixed:!hasOverride&&dsum.mixed,mixedInfo:dsum.breakdown,project:r.project||'',big:categoryDisplayLabel('big',r.big||categoryEmptyName('big')),mid:categoryDisplayLabel('mid',r.mid||categoryEmptyName('mid'))||rawMidNameV203(r),small:categoryDisplayLabel('small',r.small||categoryEmptyName('small')),amt:o.amt,divs};}).sort((a,b)=>b.amt-a.amt);
+  const makeProductsRawV205=()=>[...groupSum(CUR,r=>productKey(r)).entries()].map(([key,o])=>{const r=o.rows[0],divs=new Set(o.rows.map(r=>r.div)),dsum=divisionSummaryOf(o.rows),hasOverride=!!state.divisionOverride[key];return {key,code:r.code,name:r.name,spec:r.spec,division:state.divisionOverride[key]||dsum.division,mixed:!hasOverride&&dsum.mixed,mixedInfo:dsum.breakdown,project:r.project||'',big:categoryDisplayLabel('big',r.big||categoryEmptyName('big')),mid:categoryDisplayLabel('mid',r.mid||categoryEmptyName('mid'))||rawMidNameV203(r),small:categoryDisplayLabel('small',r.small||categoryEmptyName('small')),amt:o.amt,divs};}).sort((a,b)=>b.amt-a.amt);
+  let _mpMemoV205=null;
+  const makeProducts=()=>{ if(!_mpMemoV205||_mpMemoV205.cur!==CUR||_mpMemoV205.n!==CUR.length)_mpMemoV205={cur:CUR,n:CUR.length,v:makeProductsRawV205()}; return _mpMemoV205.v.slice(); };
   let products=makeProducts().filter(o=>categoryManagerDivision==='전체'||o.divs.has(categoryManagerDivision));
   let catBigFilter='전체';
   let catMidFilter='전체';
@@ -4034,18 +4036,22 @@ function openCategoryManager(){
     const total=shown.length;
     const cnt=$('#categoryProductCount'); if(cnt)cnt.textContent=q?(`${total}건 표시`):(`${total}건 표시 (전체 기간·전체 목록)`);
     const wrap=$('#categoryTableWrap'); if(!wrap)return;
-    wrap.innerHTML=`<table><thead><tr>${catCols.map(c=>`<th class="${c.l?'l':''} ${c.cls||''} catSortTh" data-k="${c.k}">${esc(c.h)}${state.catSort.key===c.k?(state.catSort.dir===-1?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${shown.map(o=>`<tr><td class="l">${esc(o.code)}</td><td class="l">${esc(o.name)}</td><td class="l">${esc(o.spec)}</td><td>${won(o.amt)}</td><td class="l"><select class="sel divisionCategoryAssign ${divisionFieldClass(o.division)}${o.mixed?' division-mixed':''}" data-k="${esc(o.key)}" style="min-width:122px"${o.mixed?` title="⚠혼재 구매: ${esc(o.mixedInfo)} · 매입액이 가장 큰 사업부가 기본 표시되며, 선택하면 이 품목의 모든 매입건에 동일 적용됩니다"`:''}><option value="방화문부자재" ${o.division==='방화문부자재'?'selected':''}>${o.mixed?'⚠ ':''}방화문부자재</option><option value="PD사업부" ${o.division==='PD사업부'?'selected':''}>${o.mixed?'⚠ ':''}PD사업부</option><option value="관리·공통" ${o.division==='관리·공통'?'selected':''}>${o.mixed?'⚠ ':''}관리·공통</option><option value="미지정" ${o.division==='미지정'?'selected':''}>⚠ 미지정</option></select></td><td class="l project-field-col"><input class="projectCategoryAssign" data-k="${esc(o.key)}" value="${esc(o.project||'')}" list="categoryProjectList" placeholder="프로젝트·현장별" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:inherit"></td>${['big','mid','small'].map(l=>{
+    const rowTplV205=o=>`<tr><td class="l">${esc(o.code)}</td><td class="l">${esc(o.name)}</td><td class="l">${esc(o.spec)}</td><td>${won(o.amt)}</td><td class="l"><select class="sel divisionCategoryAssign ${divisionFieldClass(o.division)}${o.mixed?' division-mixed':''}" data-k="${esc(o.key)}" style="min-width:122px"${o.mixed?` title="⚠혼재 구매: ${esc(o.mixedInfo)} · 매입액이 가장 큰 사업부가 기본 표시되며, 선택하면 이 품목의 모든 매입건에 동일 적용됩니다"`:''}><option value="방화문부자재" ${o.division==='방화문부자재'?'selected':''}>${o.mixed?'⚠ ':''}방화문부자재</option><option value="PD사업부" ${o.division==='PD사업부'?'selected':''}>${o.mixed?'⚠ ':''}PD사업부</option><option value="관리·공통" ${o.division==='관리·공통'?'selected':''}>${o.mixed?'⚠ ':''}관리·공통</option><option value="미지정" ${o.division==='미지정'?'selected':''}>⚠ 미지정</option></select></td><td class="l project-field-col"><input class="projectCategoryAssign" data-k="${esc(o.key)}" value="${esc(o.project||'')}" list="categoryProjectList" placeholder="프로젝트·현장별" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:inherit"></td>${['big','mid','small'].map(l=>{
       if(l==='big'){
         const vals=bigEditValues(),selected=o.big||'';
         return `<td class="l"><select class="catAssign" data-k="${esc(o.key)}" data-l="big" style="width:150px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:inherit;font-weight:700;${natureTagStyle(selected)}"><option value="" ${selected?'':'selected'}>분류없음</option>${vals.map(v=>`<option value="${esc(v)}" ${selected===v?'selected':''}>${esc(v)}</option>`).join('')}</select></td>`;
       }
       return `<td class="l"><input class="catAssign" data-k="${esc(o.key)}" data-l="${l}" value="${esc(o[l])}" list="cat${l[0].toUpperCase()+l.slice(1)}List" style="width:150px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:inherit"></td>`;
-    }).join('')}</tr>`).join('')||'<tr><td colspan="9" class="l sub2" style="padding:16px">검색 결과가 없습니다.</td></tr>'}</tbody></table>`;
-    bindCategoryAssignEditors(edit=>{
+    }).join('')}</tr>`;
+    const firstNV205=shown.length>140?80:shown.length;
+    wrap.innerHTML=`<table><thead><tr>${catCols.map(c=>`<th class="${c.l?'l':''} ${c.cls||''} catSortTh" data-k="${c.k}">${esc(c.h)}${state.catSort.key===c.k?(state.catSort.dir===-1?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${shown.slice(0,firstNV205).map(rowTplV205).join('')||'<tr><td colspan="9" class="l sub2" style="padding:16px">검색 결과가 없습니다.</td></tr>'}</tbody></table>`;
+    const refreshV205=edit=>{
       products=makeProducts().filter(o=>categoryManagerDivision==='전체'||o.divs.has(categoryManagerDivision));
       // 수정 후에도 현재 대·중·소분류 필터와 검색어를 그대로 유지합니다.
       renderTable(catSearchQuery);
-    });
+    };
+    bindCategoryAssignEditors(refreshV205,wrap);
+    const bindCtlV205=()=>{
     $$('#categoryModal .projectCategoryAssign').forEach(inp=>inp.onchange=e=>{
       const key=e.target.dataset.k,value=e.target.value.trim();
       if(value)state.projectOverride[key]=value;else delete state.projectOverride[key];
@@ -4060,13 +4066,24 @@ function openCategoryManager(){
       rebuildCUR(); saveSettings(); gsAutoPush();
       products=makeProducts().filter(o=>categoryManagerDivision==='전체'||o.divs.has(categoryManagerDivision)); renderTable(catSearchQuery);
     });
+    };
+    bindCtlV205();
     $$('#categoryModal .catSortTh').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(state.catSort.key===k)state.catSort.dir*=-1;else state.catSort={key:k,dir:k==='amt'?-1:1};renderTable(catSearchQuery);});
+    /* v205 : 표는 앞 80줄 먼저 보이고 나머지는 바로 이어 붙임(줄 수천 개 입력칸을 한 번에 그리던 것이 창이 늦게 뜨던 원인) */
+    const tokV205=window.__catTokV205=(window.__catTokV205||0)+1;
+    let posV205=firstNV205; const tbV205=wrap.querySelector('tbody');
+    const stepV205=()=>{ if(tokV205!==window.__catTokV205||!tbV205||!tbV205.isConnected)return;
+      const part=shown.slice(posV205,posV205+250); posV205+=part.length; if(!part.length)return;
+      const t=document.createElement('tbody'); t.innerHTML=part.map(rowTplV205).join('');
+      bindCategoryAssignEditors(refreshV205,t); tbV205.append(...t.children); bindCtlV205();
+      if(posV205<shown.length)setTimeout(stepV205,16); };
+    if(posV205<shown.length)setTimeout(stepV205,30);
   };
 
   const fullDraw=(query='')=>{
     catSearchQuery=String(query||'');
-    products=makeProducts().filter(o=>categoryManagerDivision==='전체'||o.divs.has(categoryManagerDivision));
     const allDivisionProducts=makeProducts();
+    products=allDivisionProducts.filter(o=>categoryManagerDivision==='전체'||o.divs.has(categoryManagerDivision));
     const unassignedDivisionProducts=allDivisionProducts.filter(o=>o.divs.has('미지정'));
     const divisionChipCounts=new Map(['방화문부자재','PD사업부','관리·공통'].map(v=>[v,allDivisionProducts.filter(o=>o.divs.has(v)).length]));
     divisionChipCounts.set('전체',allDivisionProducts.length);
@@ -4095,7 +4112,7 @@ function openCategoryManager(){
     const smallCounts=countBy(smallBase,o=>o.small); smallCounts.set('전체',smallBase.length);
     const filterRow=(kind,label,values,selected,counts)=>`<div class="mat-filter-group"><span class="mat-filter-label">${label}</span><div class="mat-filter-list">${values.filter(v=>v==='전체'||kind==='big'||(counts.get(v)||0)>0).map(v=>{const display=v==='분류없음'?'구분없음':v;return `<button type="button" class="mat-filter-btn categoryFilterBtn ${selected===v?'on':''}" data-kind="${kind}" data-v="${esc(v)}">${esc(display)} <span class="mat-filter-count">(${counts.get(v)||0})</span></button>`;}).join('')}</div></div>`;
     const categoryFilters=`<div class="mat-filter-toolbar">${filterRow('big','매입구분',bigFilterValues,catBigFilter,bigCounts)}${catBigFilter!=='전체'?filterRow('mid','중분류',midFilterValues,catMidFilter,midCounts):''}${catBigFilter!=='전체'&&catMidFilter!=='전체'?filterRow('small','소분류',smallFilterValues,catSmallFilter,smallCounts):''}</div>`;
-    body.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${renameBox('big','매입구분(대분류)',bigs)}${renameBox('mid','중분류',mids)}${renameBox('small','소분류',smalls)}</div>${datalist('catBigList',bigs)}${datalist('catMidList',mids)}${datalist('catSmallList',smalls)}${datalist('categoryProjectList',[...new Set([...CUR.map(r=>r.project).filter(Boolean),...(state.projectCustom||[])])])}${categoryFilters}<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input class="category-product-search" id="categoryProductSearch" value="${esc(query)}" placeholder="품번·품명·규격·매입구분(대분류)·중분류·소분류 검색" style="flex:1;height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font-family:inherit;font-size:13px"><span class="sub2" id="categoryProductCount"></span></div><div class="tablewrap" style="height:60vh;max-height:60vh" id="categoryTableWrap"></div>`;
+    body.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${renameBox('big','매입구분(대분류)',bigs)}${renameBox('mid','중분류',mids)}${renameBox('small','소분류',smalls)}</div>${datalist('catBigList',bigs)}${datalist('catMidList',[...new Set([...mids,...allDivisionProducts.map(o=>o.mid).filter(Boolean)])])}${datalist('catSmallList',smalls)}${datalist('categoryProjectList',[...new Set([...CUR.map(r=>r.project).filter(Boolean),...(state.projectCustom||[])])])}${categoryFilters}<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><input class="category-product-search" id="categoryProductSearch" value="${esc(query)}" placeholder="품번·품명·규격·매입구분(대분류)·중분류·소분류 검색" style="flex:1;height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;font-family:inherit;font-size:13px"><span class="sub2" id="categoryProductCount"></span></div><div class="tablewrap" style="height:60vh;max-height:60vh" id="categoryTableWrap"></div>`;
     const categorySearchRow=body.querySelector('#categoryProductSearch')?.parentElement; if(categorySearchRow)categorySearchRow.insertAdjacentHTML('beforebegin',projectFilterRow);
     body.insertAdjacentHTML('afterbegin',`<div class="ctrlbar division-filter-bar"><b>🏢 사업부</b><div id="categoryDivisionFilters" class="chips">${['방화문부자재','PD사업부','관리·공통','전체'].map(v=>`<button type="button" class="chip ${divisionFieldClass(v)} ${categoryManagerDivision===v?'on':''}" data-v="${esc(v)}">${esc(v)} (${divisionChipCounts.get(v)||0})</button>`).join('')}${unassignedDivisionProducts.length?`<button type="button" class="chip division-field-all ${categoryManagerDivision==='미지정'?'on':''}" data-v="미지정">⚠ 미지정 (${unassignedDivisionProducts.length})</button>`:''}</div></div>`);
     $$('#categoryDivisionFilters button').forEach(b=>b.onclick=()=>{categoryManagerDivision=b.dataset.v;fullDraw(catSearchQuery);});
@@ -4107,8 +4124,11 @@ function openCategoryManager(){
     bindSearchInput(search,()=>{catSearchQuery=search.value;renderTable(catSearchQuery);});
   };
 
-  fullDraw();
+  /* v205 : 창을 먼저 띄우고 내용은 바로 다음 순간에 그림 */
   modal.classList.add('on');
+  if(!body.innerHTML.trim()||!modal.__shownV205)body.innerHTML='<div class="sub2" style="padding:40px;text-align:center">품목 목록 불러오는 중…</div>';
+  modal.__shownV205=1;
+  requestAnimationFrame(()=>setTimeout(()=>fullDraw(),0));
 }
 
 /* ---------- 품번별 매입 ---------- */
@@ -4303,7 +4323,7 @@ function rankItem(){
     ...(!showKg?[{h:'수량',k:'qty',cell:o=>won(o.qty)+(o.unit?` ${esc(o.unit)}`:''),raw:o=>o.qty}]:[]),
     ...(!showDivisionProject?[{h:'최근단가',k:'lastPrice',cell:o=>o.lastPrice?won(Math.round(o.lastPrice)):'-',raw:o=>Math.round(o.lastPrice||0)},{h:'공급처',k:'vendors',cell:o=>o.vendors>1?`<span class="up">${o.vendors}</span>`:'1',raw:o=>o.vendors}]:[]),
   ];
-  const riMidList=`<datalist id="riMidList">${categoryValues('mid').map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
+  const riMidList=`<datalist id="riMidList">${[...new Set([...categoryValues('mid'),...allArr.map(o=>o.mid).filter(Boolean)])].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
   const riSmallList=`<datalist id="riSmallList">${categoryValues('small').map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
   const riProjectList=`<datalist id="riProjectList">${[...new Set([...CUR.map(r=>r.project).filter(Boolean),...(state.projectCustom||[])])].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`;
   const majorCount=Object.values(majorProducts).filter(Boolean).length;
@@ -13942,10 +13962,10 @@ P.init=function(opt){
 </script>
 <style id="dd-v200-style">
 /* v200 : 중분류·소분류 같은 목록 입력칸 — 브라우저 검정 추천창 대신 연도 선택처럼 흰 목록 */
-#content input[list],#content input[data-dd-list]{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center!important;padding-right:28px!important;cursor:pointer}
-#content input[list]:focus,#content input[data-dd-list]:focus{cursor:text}
+#content input[list],#content input[data-dd-list],.modal input[list],.modal input[data-dd-list]{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center!important;padding-right:28px!important;cursor:pointer}
+#content input[list]:focus,#content input[data-dd-list]:focus,.modal input[list]:focus,.modal input[data-dd-list]:focus{cursor:text}
 /* v202 : 브라우저가 목록칸에 덧붙이는 ▼(역삼각형) 숨김 — 흰 ⌄ 하나만 */
-#content input::-webkit-calendar-picker-indicator,#content input[list]::-webkit-list-button{display:none!important;opacity:0!important;width:0!important;pointer-events:none}
+#content input::-webkit-calendar-picker-indicator,#content input[list]::-webkit-list-button,.modal input[list]::-webkit-calendar-picker-indicator,.modal input[list]::-webkit-list-button{display:none!important;opacity:0!important;width:0!important;pointer-events:none}
 #ddPanelV200{position:fixed;z-index:9500;background:#fff;border:1px solid #94a3b8;border-radius:6px;box-shadow:0 8px 22px rgba(15,23,42,.16);padding:3px 0;max-height:280px;overflow:auto;min-width:120px;display:none;font-size:14px}
 #ddPanelV200.on{display:block}
 #ddPanelV200 .ddo{padding:5px 12px;white-space:nowrap;color:#0f172a;cursor:pointer;line-height:1.3}
@@ -13958,6 +13978,7 @@ P.init=function(opt){
 (function(){
   if(window.__ddV200)return; window.__ddV200=1;
   var panel=null, inp=null, items=[], act=-1, showAll=true;
+  var DDSEL='#content input[list],#content input[data-dd-list],.modal input[list],.modal input[data-dd-list]';
   function P(){ if(!panel){ panel=document.createElement('div'); panel.id='ddPanelV200'; document.body.appendChild(panel);
       panel.addEventListener('mousedown',function(e){ e.preventDefault(); });
       panel.addEventListener('click',function(e){ var o=e.target.closest('.ddo'); if(o)pick(o.dataset.v); }); }
@@ -13981,9 +14002,9 @@ P.init=function(opt){
   function convert(el){ if(el.hasAttribute('list')){ el.setAttribute('data-dd-list',el.getAttribute('list')); el.removeAttribute('list'); } }
   function open(el,all){ convert(el); inp=el; showAll=all; act=-1; draw(); }
   // 브라우저 검정 추천창이 뜨기 전에 list 를 떼어 냄
-  document.addEventListener('pointerdown',function(e){ var el=e.target&&e.target.closest&&e.target.closest('#content input[list],#content input[data-dd-list]'); if(el)convert(el); },true);
-  document.addEventListener('focusin',function(e){ var el=e.target; if(el&&el.matches&&el.matches('#content input[list],#content input[data-dd-list]'))open(el,true); });
-  document.addEventListener('click',function(e){ var el=e.target; if(el&&el.matches&&el.matches('#content input[data-dd-list]')&&el===document.activeElement&&(!panel||!panel.classList.contains('on')))open(el,true); });
+  document.addEventListener('pointerdown',function(e){ var el=e.target&&e.target.closest&&e.target.closest(DDSEL); if(el)convert(el); },true);
+  document.addEventListener('focusin',function(e){ var el=e.target; if(el&&el.matches&&el.matches(DDSEL))open(el,true); });
+  document.addEventListener('click',function(e){ var el=e.target; if(el&&el.matches&&el.matches(DDSEL)&&el===document.activeElement&&(!panel||!panel.classList.contains('on')))open(el,true); });
   document.addEventListener('input',function(e){ if(e.target===inp&&e.isTrusted){ showAll=false; act=-1; draw(); } });
   document.addEventListener('keydown',function(e){
     if(!inp||e.target!==inp)return;
@@ -13994,6 +14015,28 @@ P.init=function(opt){
   document.addEventListener('focusout',function(e){ if(e.target===inp)setTimeout(function(){ if(inp&&document.activeElement!==inp)hide(); },0); });
   window.addEventListener('scroll',function(e){ if(inp&&panel&&!(e.target&&panel.contains&&panel.contains(e.target)))hide(); },true);
   window.addEventListener('resize',hide);
+})();
+</script>
+<script id="modal-drag-v205">
+/* v205 : 품목분류 같은 팝업 창 제목 줄을 끌어 옮김 (창을 다시 열면 가운데로) */
+(function(){
+  if(window.__mdragV205)return; window.__mdragV205=1;
+  var st=null;
+  function head(e){ var h=e.target&&e.target.closest&&e.target.closest('#categoryModal.on .modal-box > div:first-child'); if(!h)return null;
+    if(e.target.closest('button,input,select,textarea,a,label'))return null; return h; }
+  document.addEventListener('pointerdown',function(e){ if(e.button!==0)return; var h=head(e); if(!h)return; var box=h.parentElement;
+    var m=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(box.style.transform||''); 
+    st={box:box,x0:e.clientX,y0:e.clientY,dx:m?+m[1]:0,dy:m?+m[2]:0,r:box.getBoundingClientRect()}; e.preventDefault(); document.body.style.userSelect='none'; },true);
+  document.addEventListener('pointermove',function(e){ if(!st)return; var dx=st.dx+e.clientX-st.x0, dy=st.dy+e.clientY-st.y0;
+    var r=st.r, minX=st.dx-(r.left+r.width-120), maxX=st.dx+(window.innerWidth-r.left-120), minY=st.dy-r.top, maxY=st.dy+(window.innerHeight-r.top-50);
+    dx=Math.max(minX,Math.min(maxX,dx)); dy=Math.max(minY,Math.min(maxY,dy)); st.box.style.transform='translate('+dx+'px,'+dy+'px)'; });
+  function end(){ if(st){ st=null; document.body.style.userSelect=''; } }
+  document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
+  var md=document.getElementById('categoryModal');
+  if(md)new MutationObserver(function(){ if(!md.classList.contains('on')){ var b=md.querySelector('.modal-box'); if(b)b.style.transform=''; } }).observe(md,{attributes:true,attributeFilter:['class']});
+  var css=document.createElement('style'); css.id='modal-drag-v205-css';
+  css.textContent='#categoryModal .modal-box > div:first-child{cursor:move}#categoryModal .modal-box > div:first-child :is(button,input,select,a){cursor:pointer}';
+  document.head.appendChild(css);
 })();
 </script>
 </body>
