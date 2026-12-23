@@ -1244,7 +1244,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v203 · 원자재 중분류에 품명 자동 표시';
+const VERNO='v204 · 품목분류 화면도 원자재 중분류 품명 표시';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
@@ -3603,7 +3603,7 @@ function itemListDetail(title, meta, rows, backLabel, backAct, extraNote, viewOp
     const prices=o.rows.map(r=>+r.price||0).filter(v=>v>0);
     return {key:k, code:code==='∅'?'':code,name,spec,amt:o.amt,qty:o.qty,n:o.n,unit:o.rows[0].unit,
       up:o.qty?o.amt/o.qty:0, minUp:prices.length?Math.min(...prices):0, maxUp:prices.length?Math.max(...prices):0, vendors:new Set(o.rows.map(r=>r.vendor)).size, nat:o.rows[0].nat,
-      mid:categoryDisplayLabel('mid',o.rows[0].mid), small:categoryDisplayLabel('small',o.rows[0].small), mgr:o.rows[0].mgr, cs:o.rows[0].cs, project:o.rows[0].project||'', srcRows:o.rows}; });
+      mid:categoryDisplayLabel('mid',o.rows[0].mid)||rawMidNameV203(o.rows[0]), small:categoryDisplayLabel('small',o.rows[0].small), mgr:o.rows[0].mgr, cs:o.rows[0].cs, project:o.rows[0].project||'', srcRows:o.rows}; });
   const max=Math.max(1,...arr.map(o=>o.amt));
   const hasCS=!viewOpts.hideCS&&arr.some(o=>o.cs);
   const nMon=o=>Math.max(1,new Set((o.srcRows||[]).map(r=>r.ym)).size);
@@ -4012,7 +4012,7 @@ function openCategoryManager(){
   $('#categorySave').onclick=saveCategoryBackup;
   $('#categoryLoad').onclick=()=>$('#categoryFileInput').click();
   $('#categoryFileInput').onchange=e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>loadCategoryBackup(reader.result);reader.onerror=()=>alert('불러오기 실패: 파일을 읽을 수 없습니다.');reader.readAsText(file);e.target.value='';};
-  const makeProducts=()=>[...groupSum(CUR,r=>productKey(r)).entries()].map(([key,o])=>{const r=o.rows[0],divs=new Set(o.rows.map(r=>r.div)),dsum=divisionSummaryOf(o.rows),hasOverride=!!state.divisionOverride[key];return {key,code:r.code,name:r.name,spec:r.spec,division:state.divisionOverride[key]||dsum.division,mixed:!hasOverride&&dsum.mixed,mixedInfo:dsum.breakdown,project:r.project||'',big:categoryDisplayLabel('big',r.big||categoryEmptyName('big')),mid:categoryDisplayLabel('mid',r.mid||categoryEmptyName('mid')),small:categoryDisplayLabel('small',r.small||categoryEmptyName('small')),amt:o.amt,divs};}).sort((a,b)=>b.amt-a.amt);
+  const makeProducts=()=>[...groupSum(CUR,r=>productKey(r)).entries()].map(([key,o])=>{const r=o.rows[0],divs=new Set(o.rows.map(r=>r.div)),dsum=divisionSummaryOf(o.rows),hasOverride=!!state.divisionOverride[key];return {key,code:r.code,name:r.name,spec:r.spec,division:state.divisionOverride[key]||dsum.division,mixed:!hasOverride&&dsum.mixed,mixedInfo:dsum.breakdown,project:r.project||'',big:categoryDisplayLabel('big',r.big||categoryEmptyName('big')),mid:categoryDisplayLabel('mid',r.mid||categoryEmptyName('mid'))||rawMidNameV203(r),small:categoryDisplayLabel('small',r.small||categoryEmptyName('small')),amt:o.amt,divs};}).sort((a,b)=>b.amt-a.amt);
   let products=makeProducts().filter(o=>categoryManagerDivision==='전체'||o.divs.has(categoryManagerDivision));
   let catBigFilter='전체';
   let catMidFilter='전체';
@@ -4745,7 +4745,7 @@ function rankNature(){
 function openNatureManager(){
   const modal=$('#natureModal'), body=$('#natureModalBody');
   let natureManagerDivision='방화문부자재';
-  const products=[...groupSum(CUR,r=>productKey(r)).entries()].map(([key,o])=>{const [code,name,spec]=key.split('|'),r0=o.rows[0];return {key,code,name,spec,amt:o.amt,auto:r0.nat,mid:categoryDisplayLabel('mid',r0.mid),small:categoryDisplayLabel('small',r0.small),divs:new Set(o.rows.map(r=>r.div))};}).sort((a,b)=>b.amt-a.amt);
+  const products=[...groupSum(CUR,r=>productKey(r)).entries()].map(([key,o])=>{const [code,name,spec]=key.split('|'),r0=o.rows[0];return {key,code,name,spec,amt:o.amt,auto:r0.nat,mid:categoryDisplayLabel('mid',r0.mid)||rawMidNameV203(r0),small:categoryDisplayLabel('small',r0.small),divs:new Set(o.rows.map(r=>r.div))};}).sort((a,b)=>b.amt-a.amt);
   const draw=(initialQuery='')=>{
     const defs=natureOptionKeys();
     const divisionButtons=['방화문부자재','PD사업부','관리·공통','전체'];
