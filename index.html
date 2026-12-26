@@ -1040,29 +1040,9 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 })();
 </script>
 <style id="boot-detail-v206-style">
-/* v206 : 로딩 화면 아래 단계별·월별 진행 내용 */
-#bootDetV206{width:min(560px,92vw);margin:16px auto 0;text-align:left;font-size:12.5px;color:#334155}
-#bootDetV206 .bdS{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:7px}
-#bootDetV206 .bdS.run{background:#eff6ff}
-#bootDetV206 .bdI{width:18px;text-align:center;font-weight:900;color:#94a3b8}
-#bootDetV206 .bdS.ok .bdI{color:#16a34a}
-#bootDetV206 .bdS.run .bdI{color:#2563eb}
-#bootDetV206 .bdS.skip .bdI,#bootDetV206 .bdS.fail .bdI{color:#d97706}
-#bootDetV206 .bdS.fail .bdI{color:#dc2626}
-#bootDetV206 .bdN{font-weight:700;color:#1e293b;min-width:150px}
-#bootDetV206 .bdS.wait .bdN{color:#94a3b8;font-weight:600}
-#bootDetV206 .bdT{flex:1;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bootDetV206 .bdMs{color:#94a3b8;font-size:11.5px;white-space:nowrap}
-#bootDetV206 .bdG{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 10px 2px 36px}
-#bootDetV206 .bdM{border:1px solid #e2e8f0;border-radius:6px;padding:3px 5px;background:#fff;font-size:11px;line-height:1.25;color:#94a3b8}
-#bootDetV206 .bdM b{display:block;font-size:11.5px;color:#64748b}
-#bootDetV206 .bdM.run{border-color:#3b82f6;background:#eff6ff;color:#1d4ed8}
-#bootDetV206 .bdM.run b{color:#1d4ed8}
-#bootDetV206 .bdM.ok{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
-#bootDetV206 .bdM.ok b{color:#166534}
-#bootDetV206 .bdM.fail{border-color:#fecaca;background:#fef2f2;color:#dc2626}
-#bootDetV206 .bdF{margin:8px 10px 0;color:#64748b;font-size:12px;text-align:center}
-@media(max-width:640px){#bootDetV206 .bdG{grid-template-columns:repeat(4,1fr);margin-left:10px}#bootDetV206 .bdN{min-width:110px}}
+/* v207 : 로딩 단계 — 매출분석 도구와 같은 간단한 4줄 */
+#bootDetV206{margin-top:14px;font-size:12px;color:#94a3b8;line-height:1.8;text-align:left}
+#bootDetV206 b{color:#0f766e}
 </style>
 <script id="boot-detail-v206">
 /* v206 : 로딩 내용 자세히 — 단계(로그인·기준정보·서버 목록·월별 받기·집계)와 달마다 행수·크기·걸린 시간 */
@@ -1084,20 +1064,13 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
   var ICON={ok:'✓',run:'⟳',wait:'○',skip:'–',fail:'!'};
   function paint(){
     var h=host(); if(!h)return;
-    var html=steps.map(function(s){
-      var ms=s.t1?sec(s.t1-s.t0):(s.t0&&s.st==='run'?sec(Date.now()-s.t0):'');
-      var row='<div class="bdS '+s.st+'"><span class="bdI">'+ICON[s.st]+'</span><span class="bdN">'+esc(s.n)+'</span><span class="bdT" title="'+esc(s.t)+'">'+esc(s.t)+'</span><span class="bdMs">'+ms+'</span></div>';
-      if(s.id==='get'&&months.length){
-        row+='<div class="bdG">'+months.map(function(ym){ var m=mInfo[ym]||{st:'wait'};
-          var sub=m.st==='ok'?((m.rows||0).toLocaleString()+'행 · '+kb(m.bytes)):(m.st==='run'?'받는 중…':(m.st==='fail'?'실패':(m.st==='keep'?'변경 없음':'대기')));
-          return '<div class="bdM '+(m.st==='keep'?'ok':m.st)+'" title="'+esc(ym+' '+sub+(m.ms?' · '+sec(m.ms):''))+'"><b>'+esc(ym)+'</b>'+esc(sub).replace(' · ','<br>')+'</div>'; }).join('')+'</div>';
-      }
-      return row; }).join('');
-    var g=S('get'), done=months.filter(function(k){return mInfo[k]&&mInfo[k].st==='ok';}), foot='경과 '+sec(Date.now()-T0);
-    if(g.st==='run'&&done.length){ var avg=done.reduce(function(a,k){return a+(mInfo[k].ms||0);},0)/done.length, left=months.length-done.length;
-      foot+=' · 한 달 평균 '+sec(avg)+(left>0?' · 남은 예상 약 '+Math.max(1,Math.round(avg*left/1000))+'초':''); }
-    html+='<div class="bdF">'+foot+'</div>';
-    h.innerHTML=html;
+    var pn=document.getElementById('bootPctNum'), all=!!(pn&&/^100/.test(pn.textContent||''));
+    function dn(id){ var x=S(id); return all||x.st==='ok'||x.st==='skip'||x.st==='fail'; }
+    function rn(id){ return S(id).st==='run'; }
+    var rows=[[dn('login'),rn('login'),'이 PC 자료 열기'],[dn('set'),rn('set'),'서버 설정·기준정보 받기'],[dn('list')&&dn('get'),rn('list')||rn('get'),'최신 매입자료 확인·받기'],[dn('agg'),rn('agg'),'매입자료 집계']];
+    var cur=-1; rows.forEach(function(r,i){ if(cur<0&&!r[0])cur=i; });
+    var html=rows.map(function(r,i){ return (r[0]?'<b>✓</b> ':((r[1]||i===cur)?'⏳ ':'○ '))+esc(r[2]); }).join('<br>');
+    if(h.__h!==html){ h.__h=html; h.innerHTML=html; }
   }
   window.bootDet={
     step:function(id,st,t){ var s=S(id); if(!s)return; if(id==='list'&&st==='run'){ var l=S('login'); if(l.st==='run'){l.st='ok';l.t='로그인 완료';l.t1=Date.now();} var z=S('set'); if(z.st==='wait'){z.st='skip';z.t='자동 받기 꺼짐 — 이 PC 설정 사용';} } if(st==='run'&&!s.t0)s.t0=Date.now(); if(st!=='run'&&st!=='wait'){ if(!s.t0)s.t0=Date.now(); s.t1=Date.now(); }
@@ -1318,7 +1291,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v206 · 로딩 내용 자세히';
+const VERNO='v207 · 로딩 단계 간단히(매출분석과 같게)';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
