@@ -1039,6 +1039,80 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
   paint();
 })();
 </script>
+<style id="boot-detail-v206-style">
+/* v206 : 로딩 화면 아래 단계별·월별 진행 내용 */
+#bootDetV206{width:min(560px,92vw);margin:16px auto 0;text-align:left;font-size:12.5px;color:#334155}
+#bootDetV206 .bdS{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:7px}
+#bootDetV206 .bdS.run{background:#eff6ff}
+#bootDetV206 .bdI{width:18px;text-align:center;font-weight:900;color:#94a3b8}
+#bootDetV206 .bdS.ok .bdI{color:#16a34a}
+#bootDetV206 .bdS.run .bdI{color:#2563eb}
+#bootDetV206 .bdS.skip .bdI,#bootDetV206 .bdS.fail .bdI{color:#d97706}
+#bootDetV206 .bdS.fail .bdI{color:#dc2626}
+#bootDetV206 .bdN{font-weight:700;color:#1e293b;min-width:150px}
+#bootDetV206 .bdS.wait .bdN{color:#94a3b8;font-weight:600}
+#bootDetV206 .bdT{flex:1;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bootDetV206 .bdMs{color:#94a3b8;font-size:11.5px;white-space:nowrap}
+#bootDetV206 .bdG{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 10px 2px 36px}
+#bootDetV206 .bdM{border:1px solid #e2e8f0;border-radius:6px;padding:3px 5px;background:#fff;font-size:11px;line-height:1.25;color:#94a3b8}
+#bootDetV206 .bdM b{display:block;font-size:11.5px;color:#64748b}
+#bootDetV206 .bdM.run{border-color:#3b82f6;background:#eff6ff;color:#1d4ed8}
+#bootDetV206 .bdM.run b{color:#1d4ed8}
+#bootDetV206 .bdM.ok{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
+#bootDetV206 .bdM.ok b{color:#166534}
+#bootDetV206 .bdM.fail{border-color:#fecaca;background:#fef2f2;color:#dc2626}
+#bootDetV206 .bdF{margin:8px 10px 0;color:#64748b;font-size:12px;text-align:center}
+@media(max-width:640px){#bootDetV206 .bdG{grid-template-columns:repeat(4,1fr);margin-left:10px}#bootDetV206 .bdN{min-width:110px}}
+</style>
+<script id="boot-detail-v206">
+/* v206 : 로딩 내용 자세히 — 단계(로그인·기준정보·서버 목록·월별 받기·집계)와 달마다 행수·크기·걸린 시간 */
+(function(){
+  if(window.bootDet)return;
+  var T0=Date.now(), steps=[
+    {id:'login',n:'로그인 확인',st:'run',t:'로그인 정보를 확인하는 중'},
+    {id:'set',n:'제품 속성·기준정보',st:'wait',t:''},
+    {id:'list',n:'서버 매입자료 목록',st:'wait',t:''},
+    {id:'get',n:'매입자료 받기',st:'wait',t:''},
+    {id:'agg',n:'저장·집계',st:'wait',t:''}
+  ], months=[], mInfo={}, tick=0;
+  function S(id){ for(var i=0;i<steps.length;i++)if(steps[i].id===id)return steps[i]; return null; }
+  function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function kb(n){ n=+n||0; return n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB'; }
+  function sec(ms){ return (ms/1000).toFixed(1)+'초'; }
+  function host(){ var o=document.getElementById('bootWait'); if(!o)return null;
+    var h=document.getElementById('bootDetV206'); if(!h){ h=document.createElement('div'); h.id='bootDetV206'; var m=document.getElementById('bootMsg'); (m&&m.parentNode===o?o:o).appendChild(h); } return h; }
+  var ICON={ok:'✓',run:'⟳',wait:'○',skip:'–',fail:'!'};
+  function paint(){
+    var h=host(); if(!h)return;
+    var html=steps.map(function(s){
+      var ms=s.t1?sec(s.t1-s.t0):(s.t0&&s.st==='run'?sec(Date.now()-s.t0):'');
+      var row='<div class="bdS '+s.st+'"><span class="bdI">'+ICON[s.st]+'</span><span class="bdN">'+esc(s.n)+'</span><span class="bdT" title="'+esc(s.t)+'">'+esc(s.t)+'</span><span class="bdMs">'+ms+'</span></div>';
+      if(s.id==='get'&&months.length){
+        row+='<div class="bdG">'+months.map(function(ym){ var m=mInfo[ym]||{st:'wait'};
+          var sub=m.st==='ok'?((m.rows||0).toLocaleString()+'행 · '+kb(m.bytes)):(m.st==='run'?'받는 중…':(m.st==='fail'?'실패':(m.st==='keep'?'변경 없음':'대기')));
+          return '<div class="bdM '+(m.st==='keep'?'ok':m.st)+'" title="'+esc(ym+' '+sub+(m.ms?' · '+sec(m.ms):''))+'"><b>'+esc(ym)+'</b>'+esc(sub).replace(' · ','<br>')+'</div>'; }).join('')+'</div>';
+      }
+      return row; }).join('');
+    var g=S('get'), done=months.filter(function(k){return mInfo[k]&&mInfo[k].st==='ok';}), foot='경과 '+sec(Date.now()-T0);
+    if(g.st==='run'&&done.length){ var avg=done.reduce(function(a,k){return a+(mInfo[k].ms||0);},0)/done.length, left=months.length-done.length;
+      foot+=' · 한 달 평균 '+sec(avg)+(left>0?' · 남은 예상 약 '+Math.max(1,Math.round(avg*left/1000))+'초':''); }
+    html+='<div class="bdF">'+foot+'</div>';
+    h.innerHTML=html;
+  }
+  window.bootDet={
+    step:function(id,st,t){ var s=S(id); if(!s)return; if(id==='list'&&st==='run'){ var l=S('login'); if(l.st==='run'){l.st='ok';l.t='로그인 완료';l.t1=Date.now();} var z=S('set'); if(z.st==='wait'){z.st='skip';z.t='자동 받기 꺼짐 — 이 PC 설정 사용';} } if(st==='run'&&!s.t0)s.t0=Date.now(); if(st!=='run'&&st!=='wait'){ if(!s.t0)s.t0=Date.now(); s.t1=Date.now(); }
+      s.st=st; if(t!=null)s.t=t; paint(); },
+    plan:function(keys,info){ months=(keys||[]).slice(); mInfo={}; months.forEach(function(k){ mInfo[k]={st:(info&&info[k])||'wait'}; }); paint(); },
+    month:function(ym,st,o){ var m=mInfo[ym]||(mInfo[ym]={}); m.st=st; if(st==='run')m.t0=Date.now(); if(o)for(var k in o)m[k]=o[k]; if(st==='ok'&&m.t0&&!m.ms)m.ms=Date.now()-m.t0; paint(); },
+    paint:paint
+  };
+  tick=setInterval(function(){ if(!document.getElementById('bootWait')){ return; } paint(); },500);
+  /* 로그인 끝나면 1단계 완료 */
+  var lt=setInterval(function(){ var ok=false; try{ ok=(typeof auValid==='function')&&auValid(); }catch(e){}
+    if(ok){ clearInterval(lt); var s=S('login'); if(s&&s.st==='run')window.bootDet.step('login','ok','로그인 완료'); } },300);
+  setTimeout(function(){ clearInterval(lt); },120000);
+})();
+</script>
   <div id="drop" class="drop hidden">
     <h2>📥 매입 데이터를 불러오세요</h2>
     <p>ERP 매입현황 엑셀 파일(.xls / .xlsx)을 끌어다 놓거나 선택하세요.</p>
@@ -1244,7 +1318,7 @@ input::placeholder,textarea::placeholder{color:#94a3b8}
 const $ = s=>document.querySelector(s);
 const $$ = s=>document.querySelectorAll(s);
 const BUILD='2026-09-16';
-const VERNO='v205 · 품목지정 창 빠르게·끌기·중분류 목록';
+const VERNO='v206 · 로딩 내용 자세히';
 const VER=VERNO+' · '+BUILD;
 {const v=$('#appVer'); if(v){v.textContent=VER; v.title='버전 '+VERNO+' (빌드 '+BUILD+')';}}
 
@@ -12567,27 +12641,32 @@ svg .pch-dot:hover circle:nth-child(2),svg .pt-dot:hover circle:nth-child(2){str
 
   /* ── 조용히 받기 (dsPull 과 같은 검증, 확인창 없음) ── */
   async function pull(plan){
-    var keys=plan.keys, rm=plan.rm, next=[], recv=0;
+    var keys=plan.keys, rm=plan.rm, next=[], recv=0, bytes=0;
+    if(window.bootDet){ bootDet.plan(keys); bootDet.step('get','run','0 / '+keys.length+'개월'); }
     for(var i=0;i<keys.length;i++){
       var ym=keys[i], info=rm[ym]||{};
       window.bootStep(12+Math.round(80*i/keys.length), '매입자료를 받는 중입니다  '+(i+1)+' / '+keys.length+'  ('+ym+')');
+      window.bootDet&&bootDet.month(ym,'run');
       var d=await dsCall({action:'dsGet',ym:ym});
-      if(!d||!d.data)throw new Error(ym+' 서버 파일이 비어 있습니다.');
+      if(!d||!d.data){ window.bootDet&&bootDet.month(ym,'fail'); throw new Error(ym+' 서버 파일이 비어 있습니다.'); }
       var packed=await dsDecode(d.enc||'gz',d.data||'');
       if(info.hash){ var gh=dsHash(JSON.stringify(packed));
         if(String(gh)!==String(info.hash))throw new Error(ym+' 해시 검증 실패'); }
       var recs=dsUnpack(packed);
       if(info.rows!=null && Number(info.rows||0)!==recs.length)
         throw new Error(ym+' 행수 검증 실패 ('+info.rows+' / '+recs.length+')');
-      recv+=recs.length;
+      recv+=recs.length; bytes+=String(d.data||'').length;
+      if(window.bootDet){ bootDet.month(ym,'ok',{rows:recs.length,bytes:String(d.data||'').length}); bootDet.step('get','run',(i+1)+' / '+keys.length+'개월 · '+recv.toLocaleString()+'행 · '+(bytes>=1048576?(bytes/1048576).toFixed(1)+'MB':Math.round(bytes/1024)+'KB')); }
       next.push({uid:'shared-'+ym, fileName:'공유 매입 '+ym, sheetName:'', sheetNames:[], recs:recs});
     }
     window.bootStep(95,'매입자료를 집계하는 중입니다');
+    if(window.bootDet){ bootDet.step('get','ok',keys.length+'개월 · '+recv.toLocaleString()+'행 받음'); bootDet.step('agg','run','이 PC에 저장하고 분류·사업부를 다시 계산하는 중'); }
     datasets=next; RAWMEM={};
     DS.lastPull=new Date().toISOString();
     try{ await dsPersist(); }catch(e){}
     try{ afterDataChanged(); }catch(e){ try{ rebuildCUR(); }catch(_x){} }
     try{ dsRender(); }catch(e){}
+    window.bootDet&&bootDet.step('agg','ok','저장·집계 완료');
     try{ dsSet('자동 받기 완료 — '+keys.length+'개 월 · '+recv.toLocaleString()+'행','#0f766e'); }catch(e){}
     return {months:keys.length, rows:recv};
   }
@@ -12603,8 +12682,13 @@ svg .pch-dot:hover circle:nth-child(2),svg .pt-dot:hover circle:nth-child(2){str
     var hadLocal=0; try{ hadLocal=Object.keys(dsLocalMonths()||{}).length; }catch(e){}
     if(!hadLocal)window.bootHold('서버 매입자료를 확인하는 중입니다',10);   /* 첫 실행 PC 는 미리 붙잡음 */
     var mf=null;
+    window.bootDet&&bootDet.step('list','run','서버에 올라간 월별 매입자료 목록 확인 중 (이 PC '+hadLocal+'개월 보관)');
     try{ mf=await dsFreshManifest(); }catch(e){ mf=null; }
     var plan=need(mf);
+    if(window.bootDet){ var _rk=Object.keys((mf&&mf.months)||{}).sort(), _rows=_rk.reduce(function(a,k){return a+Number(mf.months[k].rows||0);},0);
+      if(!mf)bootDet.step('list','fail','서버 목록을 받지 못함 — 이 PC 자료로 열기');
+      else bootDet.step('list','ok','서버 '+_rk.length+'개월 · '+_rows.toLocaleString()+'행'+(plan?(' · 새 달 '+plan.get+' · 바뀐 달 '+plan.diff):' · 이 PC와 같음'));
+      if(!plan){ bootDet.step('get','skip','받을 자료 없음 (이 PC 자료 그대로 사용)'); bootDet.step('agg','ok','이 PC 자료로 화면 준비'); } }
     if(!plan){ window.__puPullActive=false; if(!hadLocal||window.__bootHold)window.bootRelease('준비 완료'); return; }
     window.bootHold('매입자료를 받는 중입니다',12);
     try{
@@ -12613,6 +12697,7 @@ svg .pch-dot:hover circle:nth-child(2),svg .pt-dot:hover circle:nth-child(2){str
       window.bootRelease('받기 완료 · '+r.months+'개 월');
     }catch(e){
       window.__puPullActive=false;
+      if(window.bootDet){ bootDet.step('get','fail','받기 실패: '+((e&&e.message)||e)); }
       window.bootRelease('준비 완료');
       try{ dsSet('자동 받기 실패: '+((e&&e.message)||e)+' — ⬇ 매입자료 받기 로 다시 시도하세요.','#dc2626'); }catch(_x){}
     }
@@ -12715,21 +12800,23 @@ svg .pch-dot:hover circle:nth-child(2),svg .pt-dot:hover circle:nth-child(2){str
     if(!ready())return false;
     var held=false;
     try{
-      window.bootHold('제품 속성·기준정보를 받는 중입니다',6); held=true;
+      window.bootHold('제품 속성·기준정보를 받는 중입니다',6); held=true; window.bootDet&&bootDet.step('set','run','서버에서 품목분류·사업부 지정값을 받는 중');
       await sleep(30);
       window.bootStep(9,'제품 속성·기준정보를 받는 중입니다');
       /* v162 : 서버가 이 PC보다 «적게» 가지고 있으면 받지 않습니다.
          gsLoad 는 항목을 통째로 바꾸므로, 그대로 받으면 이 PC의 지정값이 사라집니다. */
       var thin=await window.puSettingsThin?window.puSettingsThin():null;
       if(thin&&thin.length){
+        window.bootDet&&bootDet.step('set','skip','서버 설정이 이 PC보다 적어 건너뜀 ('+thin.map(function(x){return x.label;}).join(', ')+')');
         try{ if(window.gsPutStatus)window.gsPutStatus('⚠ 서버 설정이 이 PC보다 적어 자동 받기를 건너뛰었습니다 — '+thin.map(function(x){return x.label+'(내 PC '+x.loc+'/서버 '+x.rem+')';}).join(', '),'#b45309'); }catch(_q){}
       }else{
         await window.gsLoad(true);
       }
-      window.bootStep(12,'기준정보를 적용했습니다');
+      window.bootStep(12,'기준정보를 적용했습니다'); if(window.bootDet&&!(thin&&thin.length))bootDet.step('set','ok','기준정보 적용 완료');
       try{ if(typeof rebuildCUR==='function')rebuildCUR(); }catch(_e){}
       try{ if(typeof syncUIFromState==='function')syncUIFromState(); }catch(_e){}
     }catch(e){
+      window.bootDet&&bootDet.step('set','fail','받기 실패: '+((e&&e.message)||e));
       try{ if(typeof gsPutStatus==='function')gsPutStatus('속성 자동 받기 실패: '+((e&&e.message)||e),'#dc2626'); }catch(_x){}
     }
     if(held){
